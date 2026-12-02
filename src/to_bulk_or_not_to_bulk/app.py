@@ -114,6 +114,16 @@ with st.sidebar:
     )
     st.caption("Isi 7–1.095 hari. Model perkiraan berlaku sampai 3 tahun.")
 
+    target_bmi = st.number_input(
+        "Target BMI",
+        min_value=15.0,
+        max_value=40.0,
+        value=st.session_state.get("target_bmi", 22.0),
+        step=0.1,
+        format="%.1f",
+        key="bmi_input",
+    )
+
     level_map = {
         "0.1": "Direkomendasikan (10% dari TDEE)",
         "0.15": "Agresif (15% dari TDEE)",
@@ -150,6 +160,8 @@ payload = {
     "target_days": target_days,
     "level": level_key,
     "custom_calories": custom_cal,
+    "target_days": target_days,
+    "target_bmi": target_bmi,
 }
 
 
@@ -191,6 +203,8 @@ elif result:
     with m_col1:
         st.metric("BMI", f"{result['bmi']:.1f}", result["bmi_category"], delta_color="off")
         st.metric("BMR", f"{result['bmr']:,.0f} kcal", "Kebutuhan saat istirahat", delta_color="off")
+        if result.get("target_bmi"):
+            st.metric("Target BMI", f"{result['target_bmi']:.1f}", f"≈ {result['target_weight']:.1f} {u}", delta_color="off")
     with m_col2:
         st.metric("TDEE", f"{result['tdee']:,.0f} kcal", f"BMR x {result['activity_multiplier']}", delta_color="off")
         st.metric(f"{sd_type.capitalize()} per hari", f"{sd:+,.0f} kcal", f"{result['surplus_deficit_pct']:.0f}% dari TDEE", delta_color="off")

@@ -59,6 +59,7 @@ class UserInput(BaseModel):
     activity_level: ActivityLevel = Field(default=ActivityLevel.MODERATELY_ACTIVE, description="Olahraga dalam seminggu")
     goal: GoalType = Field(default=GoalType.GAIN, description="Tujuan: gain (bulking) or loss (cutting)")
     target_days: int = Field(default=180, ge=7, le=1095, description="Target waktu (hari)")
+    target_bmi: Optional[float] = Field(default=None, ge=15, le=40, description="Target BMI (opsional)")
     level: SurplusDeficitLevel = Field(default=SurplusDeficitLevel.RECOMMENDED, description="Level surplus/defisit")
     custom_calories: Optional[float] = Field(default=None, ge=50, le=1500, description="Kalori surplus/defisit kustom (kcal/hari)")
 
@@ -84,6 +85,8 @@ class CalculationResult(BaseModel):
     goal: GoalType
     bmi: float
     bmi_category: str
+    target_bmi: Optional[float] = None
+    target_weight: Optional[float] = None
     bmr: float
     tdee: float
     activity_multiplier: float

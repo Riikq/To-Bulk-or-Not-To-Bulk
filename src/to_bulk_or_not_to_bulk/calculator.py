@@ -40,6 +40,12 @@ def compute_metrics(inp: UserInput) -> CalculationResult:
     # 1. Standardize to metric kg & cm for calculation
     kg = w if m else w * 0.45359237
     cm = h if m else h * 2.54
+    # Target BMI -> target berat (dalam unit pengguna)
+    target_weight = None
+    if inp.target_bmi is not None:
+        target_kg = inp.target_bmi * (cm / 100.0) ** 2
+        target_weight = round(target_kg if m else target_kg / 0.45359237, 1)
+        gain = target_weight > w   # arah tujuan ditentukan oleh target
 
     # 2. BMI
     if m:
@@ -56,17 +62,25 @@ def compute_metrics(inp: UserInput) -> CalculationResult:
     tdee = round(bmr * act, 0)
 
     # 5. Surplus / Deficit Magnitude
-    if lv == SurplusDeficitLevel.CUSTOM and inp.custom_calories is not None:
-        mag = float(inp.custom_calories)
+    # Target BMI -> target berat (dalam unit pengguna)
+    if target_weight is not None:
+        # Balik rumus: chg = (sd / k) * d / 1095  ->  sd = chg * 1095 * k / d
+        k = 22.0 if m else 10.0
+        sd = round((target_weight - w) * 1095.0 * k / d, 0)
+        mag = abs(sd)
     else:
-        multiplier = float(lv.value) if lv.value in ["0.1", "0.15", "0.2"] else 0.10
-        mag = round(tdee * multiplier, 0)
+        if lv == SurplusDeficitLevel.CUSTOM and inp.custom_calories is not None:
+            mag = float(inp.custom_calories)
+        else:
+            multiplier = float(lv.value) if lv.value in ["0.1", "0.15", "0.2"] else 0.10
+            mag = round(tdee * multiplier, 0)
+        sd = mag if gain else -mag
 
-    sd = mag if gain else -mag
     target_calories = round(tdee + sd, 0)
 
     # Surplus/deficit percentage of TDEE
     sd_pct = round(abs(sd) / tdee * 100.0, 0) if tdee > 0 else 0.0
+
 
     # 6. Eventual Weight Change (EWC) - per Neraca Kalori.html
     # ewc = m ? sd / 22 : sd / 10; chg = ewc * d / 1095; fin = w + chg;
@@ -127,6 +141,8 @@ def compute_metrics(inp: UserInput) -> CalculationResult:
         warnings.append(f"Target harian ({int(target_calories):,} kcal) berada di bawah BMR ({int(bmr):,} kcal). Sulit dipertahankan dan berisiko kehilangan otot")
     if not gain and -sd > 1000:
         warnings.append("Defisit lebih dari 1.000 kcal per hari terlalu besar untuk kebanyakan orang. Turunkan ke tingkat Direkomendasikan atau Agresif")
+    if target_weight is not None and gain and sd > 1000:
+        warnings.append(f"Untuk mencapai BMI {inp.target_bmi:.1f} dalam {d} hari, dibutuhkan surplus {int(sd):,} kcal/hari. Perpanjang waktu agar lebih realistis")
 
     return CalculationResult(
         unit="kg" if m else "lbs",
@@ -148,4 +164,6 @@ def compute_metrics(inp: UserInput) -> CalculationResult:
         macros=macros,
         milestones=milestones,
         warnings=warnings,
+        target_bmi=inp.target_bmi,
+        target_weight=target_weight,
     )
