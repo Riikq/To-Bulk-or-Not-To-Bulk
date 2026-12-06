@@ -14,6 +14,8 @@ st.set_page_config(
 st.title("Neraca Kalori")
 st.caption("Hitung target kalori harian untuk bulking atau cutting, lengkap dengan BMI, BMR, TDEE, dan perkiraan berat badan di akhir target waktu.")
 
+tab_calc, tab_credits = st.tabs(["⚖️ Kalkulator", "👨‍💻 Credits"])
+
 # Sidebar Data Input Form
 with st.sidebar:
     st.subheader("Data tubuh")
@@ -178,105 +180,145 @@ def get_results(data):
         return res.model_dump(), None
 
 
-result, err = get_results(payload)
+with tab_calc:
+    result, err = get_results(payload)
 
-if err:
-    st.error(err)
-elif result:
-    u = result["unit"]
-    sd = result["surplus_deficit"]
-    sd_sign = "+" if sd > 0 else "−"
-    sd_type = "surplus" if sd > 0 else "defisit"
-    abs_sd = abs(sd)
+    if err:
+        st.error(err)
+    elif result:
+        u = result["unit"]
+        sd = result["surplus_deficit"]
+        sd_sign = "+" if sd > 0 else "−"
+        sd_type = "surplus" if sd > 0 else "defisit"
+        abs_sd = abs(sd)
 
-    # 1. Target Kalori Harian
-    st.subheader("Target Kalori Harian")
-    st.metric(
-        label="Target",
-        value=f"{result['target_calories']:,.0f} kcal",
-        delta=f"TDEE {result['tdee']:,.0f} {sd_sign} {sd_type} {abs_sd:,.0f} kcal",
-        delta_color="off",
-    )
+        # 1. Target Kalori Harian
+        st.subheader("Target Kalori Harian")
+        st.metric(
+            label="Target",
+            value=f"{result['target_calories']:,.0f} kcal",
+            delta=f"TDEE {result['tdee']:,.0f} {sd_sign} {sd_type} {abs_sd:,.0f} kcal",
+            delta_color="off",
+        )
 
-    # 2. Main Metrics Table
-    m_col1, m_col2, m_col3 = st.columns(3)
-    with m_col1:
-        st.metric("BMI", f"{result['bmi']:.1f}", result["bmi_category"], delta_color="off")
-        st.metric("BMR", f"{result['bmr']:,.0f} kcal", "Kebutuhan saat istirahat", delta_color="off")
-        if result.get("target_bmi"):
-            st.metric("Target BMI", f"{result['target_bmi']:.1f}", f"≈ {result['target_weight']:.1f} {u}", delta_color="off")
-    with m_col2:
-        st.metric("TDEE", f"{result['tdee']:,.0f} kcal", f"BMR x {result['activity_multiplier']}", delta_color="off")
-        st.metric(f"{sd_type.capitalize()} per hari", f"{sd:+,.0f} kcal", f"{result['surplus_deficit_pct']:.0f}% dari TDEE", delta_color="off")
-    with m_col3:
-        st.metric("Perkiraan berat akhir", f"{result['final_weight']:.1f} {u}", f"Dari {result['weight']:.1f} {u}", delta_color="off")
-        st.metric(f"Perubahan dalam {result['target_days']} hari", f"{result['weight_change']:+.1f} {u}", f"≈ {result['target_days']/7:.1f} minggu", delta_color="off")
+        # 2. Main Metrics Table
+        m_col1, m_col2, m_col3 = st.columns(3)
+        with m_col1:
+            st.metric("BMI", f"{result['bmi']:.1f}", result["bmi_category"], delta_color="off")
+            st.metric("BMR", f"{result['bmr']:,.0f} kcal", "Kebutuhan saat istirahat", delta_color="off")
+            if result.get("target_bmi"):
+                st.metric("Target BMI", f"{result['target_bmi']:.1f}", f"≈ {result['target_weight']:.1f} {u}", delta_color="off")
+        with m_col2:
+            st.metric("TDEE", f"{result['tdee']:,.0f} kcal", f"BMR x {result['activity_multiplier']}", delta_color="off")
+            st.metric(f"{sd_type.capitalize()} per hari", f"{sd:+,.0f} kcal", f"{result['surplus_deficit_pct']:.0f}% dari TDEE", delta_color="off")
+        with m_col3:
+            st.metric("Perkiraan berat akhir", f"{result['final_weight']:.1f} {u}", f"Dari {result['weight']:.1f} {u}", delta_color="off")
+            st.metric(f"Perubahan dalam {result['target_days']} hari", f"{result['weight_change']:+.1f} {u}", f"≈ {result['target_days']/7:.1f} minggu", delta_color="off")
 
-    st.caption(f"Eventual Weight Change (EWC): Perubahan setelah 3 tahun konsisten = {result['ewc']:+.1f} {u}")
+        st.caption(f"Eventual Weight Change (EWC): Perubahan setelah 3 tahun konsisten = {result['ewc']:+.1f} {u}")
 
-    # 3. Health Warnings
-    if result["warnings"]:
-        for w in result["warnings"]:
-            st.warning(f"Perhatian: {w}")
+        # 3. Health Warnings
+        if result["warnings"]:
+            for w in result["warnings"]:
+                st.warning(f"Perhatian: {w}")
 
-    # 3b. Activity Recommendations
-    recs = result.get("activity_recommendations", [])
-    if recs:
-        st.subheader("Rekomendasi Jenis Aktivitas")
-        st.caption(activity_map[act_key][1])
-        for rec in recs:
-            st.markdown(f"- {rec}")
+        # 3b. Activity Recommendations
+        recs = result.get("activity_recommendations", [])
+        if recs:
+            st.subheader("Rekomendasi Jenis Aktivitas")
+            st.caption(activity_map[act_key][1])
+            for rec in recs:
+                st.markdown(f"- {rec}")
 
+        st.divider()
+
+        # 4. Energy & Macronutrients
+        c1, c2 = st.columns([1, 1])
+        with c1:
+            st.subheader("Komposisi kalori")
+            energy_df = pd.DataFrame([
+                {"Komponen": "BMR", "Kalori (kcal)": result["bmr"]},
+                {"Komponen": "Aktivitas", "Kalori (kcal)": max(0, result["tdee"] - result["bmr"])},
+                {"Komponen": sd_type.capitalize(), "Kalori (kcal)": abs_sd},
+            ])
+            st.bar_chart(energy_df.set_index("Komponen")["Kalori (kcal)"])
+
+        with c2:
+            st.subheader("Saran makronutrien per hari")
+            mac = result["macros"]
+            st.write(f"- Protein: {mac['protein_g']:,.0f} g ({mac['protein_per_kg']:.1f} g/kg)")
+            st.write(f"- Lemak: {mac['fat_g']:,.0f} g (25% dari total kalori)")
+            st.write(f"- Karbohidrat: {mac['carb_g']:,.0f} g (sisa kalori)")
+
+            macro_df = pd.DataFrame([
+                {"Makronutrien": f"Protein ({mac['protein_g']:,.0f}g)", "Kalori": mac["protein_g"] * 4},
+                {"Makronutrien": f"Lemak ({mac['fat_g']:,.0f}g)", "Kalori": mac["fat_g"] * 9},
+                {"Makronutrien": f"Karbohidrat ({mac['carb_g']:,.0f}g)", "Kalori": mac["carb_g"] * 4},
+            ])
+            st.bar_chart(macro_df.set_index("Makronutrien")["Kalori"])
+
+        st.divider()
+
+        # 5. Timeline Projections
+        st.subheader("Perkiraan perjalanan berat badan")
+        milestones = result["milestones"]
+        chart_df = pd.DataFrame({
+            "Hari": [0] + [m["day"] for m in milestones],
+            "Berat": [result["weight"]] + [m["weight"] for m in milestones],
+        })
+        st.line_chart(chart_df.set_index("Hari")["Berat"])
+
+        timeline_df = pd.DataFrame([
+            {
+                "Hari ke-": m["day"],
+                "Perubahan": f"{m['change']:+.1f} {u}",
+                "Berat": f"{m['weight']:.1f} {u}",
+            }
+            for m in milestones
+        ])
+        st.table(timeline_df)
+
+        st.caption(
+            f"Proyeksi dihitung linear dari EWC 3 tahun (kcal ÷ {'22' if is_metric else '10'}). "
+            "Hasil nyata cenderung melambat karena metabolisme menyesuaikan. "
+            "Makronutrien adalah titik awal; komposisi tubuh Anda belum diperhitungkan."
+        )
+
+
+with tab_credits:
+    st.subheader("👨‍💻 Developer Credits")
+    st.caption("Informasi pengembang dan referensi di balik aplikasi To Bulk or Not To Bulk.")
     st.divider()
 
-    # 4. Energy & Macronutrients
-    c1, c2 = st.columns([1, 1])
-    with c1:
-        st.subheader("Komposisi kalori")
-        energy_df = pd.DataFrame([
-            {"Komponen": "BMR", "Kalori (kcal)": result["bmr"]},
-            {"Komponen": "Aktivitas", "Kalori (kcal)": max(0, result["tdee"] - result["bmr"])},
-            {"Komponen": sd_type.capitalize(), "Kalori (kcal)": abs_sd},
-        ])
-        st.bar_chart(energy_df.set_index("Komponen")["Kalori (kcal)"])
-
-    with c2:
-        st.subheader("Saran makronutrien per hari")
-        mac = result["macros"]
-        st.write(f"- Protein: {mac['protein_g']:,.0f} g ({mac['protein_per_kg']:.1f} g/kg)")
-        st.write(f"- Lemak: {mac['fat_g']:,.0f} g (25% dari total kalori)")
-        st.write(f"- Karbohidrat: {mac['carb_g']:,.0f} g (sisa kalori)")
-
-        macro_df = pd.DataFrame([
-            {"Makronutrien": f"Protein ({mac['protein_g']:,.0f}g)", "Kalori": mac["protein_g"] * 4},
-            {"Makronutrien": f"Lemak ({mac['fat_g']:,.0f}g)", "Kalori": mac["fat_g"] * 9},
-            {"Makronutrien": f"Karbohidrat ({mac['carb_g']:,.0f}g)", "Kalori": mac["carb_g"] * 4},
-        ])
-        st.bar_chart(macro_df.set_index("Makronutrien")["Kalori"])
+    c_dev, c_tech = st.columns(2)
+    with c_dev:
+        st.markdown(
+            """
+            **Pengembang**
+            - **Riikq** — [tariqahmad0510@gmail.com]
+            - **Raihan Fauzi Rakhman** — [raihanf787@gmail.com]
+            - **Iqbal Ramadhan** — [iqbalrmdhn12@upi.edu]
+            - **Asriadi** — [-.edu]
+            - **Versi Aplikasi**: `0.1.0`
+            """
+        )
+    with c_tech:
+        st.markdown(
+            """
+            **Teknologi yang Digunakan**
+            - **Frontend**: Streamlit
+            - **Backend API**: FastAPI & Uvicorn
+            - **Validasi Data**: Pydantic
+            - **Pengolahan Data**: Pandas
+            """
+        )
 
     st.divider()
-
-    # 5. Timeline Projections
-    st.subheader("Perkiraan perjalanan berat badan")
-    milestones = result["milestones"]
-    chart_df = pd.DataFrame({
-        "Hari": [0] + [m["day"] for m in milestones],
-        "Berat": [result["weight"]] + [m["weight"] for m in milestones],
-    })
-    st.line_chart(chart_df.set_index("Hari")["Berat"])
-
-    timeline_df = pd.DataFrame([
-        {
-            "Hari ke-": m["day"],
-            "Perubahan": f"{m['change']:+.1f} {u}",
-            "Berat": f"{m['weight']:.1f} {u}",
-        }
-        for m in milestones
-    ])
-    st.table(timeline_df)
-
-    st.caption(
-        f"Proyeksi dihitung linear dari EWC 3 tahun (kcal ÷ {'22' if is_metric else '10'}). "
-        "Hasil nyata cenderung melambat karena metabolisme menyesuaikan. "
-        "Makronutrien adalah titik awal; komposisi tubuh Anda belum diperhitungkan."
+    st.markdown(
+        """
+        **Referensi Ilmiah & Model**
+        - **BMR (Basal Metabolic Rate)**: Persamaan *Mifflin-St Jeor*
+        - **TDEE (Total Daily Energy Expenditure)**: Faktor pengali aktivitas fisik standar
+        - **EWC (Eventual Weight Change)**: Model keseimbangan energi *Kevin Hall et al.*
+        """
     )
