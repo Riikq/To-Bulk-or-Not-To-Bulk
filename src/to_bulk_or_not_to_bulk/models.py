@@ -42,6 +42,34 @@ ACTIVITY_TITLES: Dict[str, str] = {
     "1.9": "Sangat aktif | x1,9",
 }
 
+ACTIVITY_RECOMMENDATIONS: Dict[str, List[str]] = {
+    "1.2": [
+        "Jalan kaki santai 15–20 menit/hari",
+        "Peregangan ringan setiap 1–2 jam saat bekerja di meja",
+        "Menggunakan tangga daripada lift untuk aktivitas harian",
+    ],
+    "1.375": [
+        "Jogging ringan atau jalan cepat 30 menit (1–2x/minggu)",
+        "Bersepeda santai atau berenang santai",
+        "Yoga, pilates, atau senam ringan",
+    ],
+    "1.55": [
+        "Latihan beban (gym/calisthenics) 3–4x/minggu",
+        "Lari sedang 5 km atau bersepeda rutin",
+        "Olahraga permainan seperti bulu tangkis, futsal, atau basket",
+    ],
+    "1.725": [
+        "Program latihan beban intensif 5–6x/minggu",
+        "Lari jarak jauh, renang intensif, atau HIIT",
+        "Kombinasi latihan kekuatan dan kardio terjadwal",
+    ],
+    "1.9": [
+        "Latihan atletik terstruktur 2x sehari",
+        "Pekerjaan fisik berat disertai latihan beban rutin",
+        "Persiapan kompetisi, maraton, atau olahraga ketahanan tinggi",
+    ],
+}
+
 
 class SurplusDeficitLevel(str, Enum):
     RECOMMENDED = "0.1"
@@ -100,3 +128,4 @@ class CalculationResult(BaseModel):
     macros: MacroRecommendation
     milestones: List[MilestonePoint]
     warnings: List[str]
+    activity_recommendations: List[str] = Field(default_factory=list, description="Rekomendasi jenis aktivitas sesuai level")

@@ -219,6 +219,14 @@ elif result:
         for w in result["warnings"]:
             st.warning(f"Perhatian: {w}")
 
+    # 3b. Activity Recommendations
+    recs = result.get("activity_recommendations", [])
+    if recs:
+        st.subheader("Rekomendasi Jenis Aktivitas")
+        st.caption(activity_map[act_key][1])
+        for rec in recs:
+            st.markdown(f"- {rec}")
+
     st.divider()
 
     # 4. Energy & Macronutrients
