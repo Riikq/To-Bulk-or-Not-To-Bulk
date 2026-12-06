@@ -287,21 +287,29 @@ with tab_calc:
 
 with tab_credits:
     st.subheader("👨‍💻 Developer Credits")
-    st.caption("Informasi pengembang dan referensi di balik aplikasi To Bulk or Not To Bulk.")
+    st.caption("Informasi pengembang dan referensi di balik aplikasi To Bulk or Not To Bulk (v0.1.0).")
     st.divider()
 
-    c_dev, c_tech = st.columns(2)
-    with c_dev:
-        st.markdown(
-            """
-            **Pengembang**
-            - **Riikq** — [tariqahmad0510@gmail.com]
-            - **Raihan Fauzi Rakhman** — [raihanf787@gmail.com]
-            - **Iqbal Ramadhan** — [iqbalrmdhn12@upi.edu]
-            - **Asriadi** — [-.edu]
-            - **Versi Aplikasi**: `0.1.0`
-            """
-        )
+    images_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "images"))
+    authors = [
+        ("Riikq", "tariqahmad0510@gmail.com", "tariq.jpeg"),
+        ("Raihan Fauzi Rakhman", "raihanf787@gmail.com", "raihan.png"),
+        ("Iqbal Ramadhan", "iqbalrmdhn12@upi.edu", "iqbal.jpeg"),
+        ("Asriadi", "-.edu", "asriadi.jpg"),
+    ]
+
+    st.markdown("**Pengembang**")
+    author_cols = st.columns(len(authors))
+    for col, (name, email, img_name) in zip(author_cols, authors):
+        with col:
+            img_path = os.path.join(images_dir, img_name)
+            if os.path.exists(img_path):
+                st.image(img_path, use_container_width=True)
+            st.markdown(f"**{name}**")
+            st.caption(email)
+
+    st.divider()
+    c_tech, c_ref = st.columns(2)
     with c_tech:
         st.markdown(
             """
@@ -312,13 +320,12 @@ with tab_credits:
             - **Pengolahan Data**: Pandas
             """
         )
-
-    st.divider()
-    st.markdown(
-        """
-        **Referensi Ilmiah & Model**
-        - **BMR (Basal Metabolic Rate)**: Persamaan *Mifflin-St Jeor*
-        - **TDEE (Total Daily Energy Expenditure)**: Faktor pengali aktivitas fisik standar
-        - **EWC (Eventual Weight Change)**: Model keseimbangan energi *Kevin Hall et al.*
-        """
-    )
+    with c_ref:
+        st.markdown(
+            """
+            **Referensi Ilmiah & Model**
+            - **BMR (Basal Metabolic Rate)**: Persamaan *Mifflin-St Jeor*
+            - **TDEE (Total Daily Energy Expenditure)**: Faktor pengali aktivitas fisik standar
+            - **EWC (Eventual Weight Change)**: Model keseimbangan energi *Kevin Hall et al.*
+            """
+        )
