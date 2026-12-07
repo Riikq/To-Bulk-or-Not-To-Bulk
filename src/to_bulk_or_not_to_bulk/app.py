@@ -2,6 +2,7 @@ import os
 import requests
 import streamlit as st
 import pandas as pd
+import altair as alt
 
 API_URL = os.environ.get("API_URL", "http://127.0.0.1:8000")
 
@@ -12,9 +13,11 @@ st.set_page_config(
 )
 
 st.title("Neraca Kalori")
-st.caption("Hitung target kalori harian untuk bulking atau cutting, lengkap dengan BMI, BMR, TDEE, dan perkiraan berat badan di akhir target waktu.")
+st.caption(
+    "Hitung target kalori harian untuk bulking atau cutting, lengkap dengan BMI, BMR, TDEE, dan perkiraan berat badan di akhir target waktu."
+)
 
-tab_calc, tab_credits = st.tabs(["⚖️ Kalkulator", "👨‍💻 Credits"])
+tab_calc, tab_credits = st.tabs(["Kalkulator", "Credits"])
 
 # Sidebar Data Input Form
 with st.sidebar:
@@ -82,11 +85,17 @@ with st.sidebar:
 
     st.subheader("Aktivitas")
     activity_map = {
-        "1.2": ("Sedenter · x1,2", "Hampir tidak berolahraga, misalnya kerja di meja tanpa aktivitas fisik tambahan."),
+        "1.2": (
+            "Sedenter · x1,2",
+            "Hampir tidak berolahraga, misalnya kerja di meja tanpa aktivitas fisik tambahan.",
+        ),
         "1.375": ("Ringan · x1,375", "Olahraga ringan 1–2 hari per minggu."),
         "1.55": ("Sedang · x1,55", "Olahraga sedang 3–5 hari per minggu."),
         "1.725": ("Aktif · x1,725", "Olahraga berat 6–7 hari per minggu."),
-        "1.9": ("Sangat aktif · x1,9", "Olahraga berat setiap hari dengan pekerjaan fisik, atau latihan dua kali sehari."),
+        "1.9": (
+            "Sangat aktif · x1,9",
+            "Olahraga berat setiap hari dengan pekerjaan fisik, atau latihan dua kali sehari.",
+        ),
     }
 
     act_key = st.selectbox(
@@ -176,6 +185,7 @@ def get_results(data):
     except Exception:
         from to_bulk_or_not_to_bulk.models import UserInput
         from to_bulk_or_not_to_bulk.calculator import compute_metrics
+
         res = compute_metrics(UserInput(**data))
         return res.model_dump(), None
 
@@ -204,79 +214,183 @@ with tab_calc:
         # 2. Main Metrics Table
         m_col1, m_col2, m_col3 = st.columns(3)
         with m_col1:
-            st.metric("BMI", f"{result['bmi']:.1f}", result["bmi_category"], delta_color="off")
-            st.metric("BMR", f"{result['bmr']:,.0f} kcal", "Kebutuhan saat istirahat", delta_color="off")
+            st.metric(
+                "BMI", f"{result['bmi']:.1f}", result["bmi_category"], delta_color="off"
+            )
+            st.metric(
+                "BMR",
+                f"{result['bmr']:,.0f} kcal",
+                "Kebutuhan saat istirahat",
+                delta_color="off",
+            )
             if result.get("target_bmi"):
-                st.metric("Target BMI", f"{result['target_bmi']:.1f}", f"≈ {result['target_weight']:.1f} {u}", delta_color="off")
+                st.metric(
+                    "Target BMI",
+                    f"{result['target_bmi']:.1f}",
+                    f"≈ {result['target_weight']:.1f} {u}",
+                    delta_color="off",
+                )
         with m_col2:
-            st.metric("TDEE", f"{result['tdee']:,.0f} kcal", f"BMR x {result['activity_multiplier']}", delta_color="off")
-            st.metric(f"{sd_type.capitalize()} per hari", f"{sd:+,.0f} kcal", f"{result['surplus_deficit_pct']:.0f}% dari TDEE", delta_color="off")
+            st.metric(
+                "TDEE",
+                f"{result['tdee']:,.0f} kcal",
+                f"BMR x {result['activity_multiplier']}",
+                delta_color="off",
+            )
+            st.metric(
+                f"{sd_type.capitalize()} per hari",
+                f"{sd:+,.0f} kcal",
+                f"{result['surplus_deficit_pct']:.0f}% dari TDEE",
+                delta_color="off",
+            )
         with m_col3:
-            st.metric("Perkiraan berat akhir", f"{result['final_weight']:.1f} {u}", f"Dari {result['weight']:.1f} {u}", delta_color="off")
-            st.metric(f"Perubahan dalam {result['target_days']} hari", f"{result['weight_change']:+.1f} {u}", f"≈ {result['target_days']/7:.1f} minggu", delta_color="off")
+            st.metric(
+                "Perkiraan berat akhir",
+                f"{result['final_weight']:.1f} {u}",
+                f"Dari {result['weight']:.1f} {u}",
+                delta_color="off",
+            )
+            st.metric(
+                f"Perubahan dalam {result['target_days']} hari",
+                f"{result['weight_change']:+.1f} {u}",
+                f"≈ {result['target_days'] / 7:.1f} minggu",
+                delta_color="off",
+            )
 
-        st.caption(f"Eventual Weight Change (EWC): Perubahan setelah 3 tahun konsisten = {result['ewc']:+.1f} {u}")
+        st.caption(
+            f"Eventual Weight Change (EWC): Perubahan setelah 3 tahun konsisten = {result['ewc']:+.1f} {u}"
+        )
 
         # 3. Health Warnings
         if result["warnings"]:
             for w in result["warnings"]:
                 st.warning(f"Perhatian: {w}")
 
-        # 3b. Activity Recommendations
-        recs = result.get("activity_recommendations", [])
-        if recs:
-            st.subheader("Rekomendasi Jenis Aktivitas")
-            st.caption(activity_map[act_key][1])
-            for rec in recs:
-                st.markdown(f"- {rec}")
-
         st.divider()
 
-        # 4. Energy & Macronutrients
-        c1, c2 = st.columns([1, 1])
-        with c1:
-            st.subheader("Komposisi kalori")
-            energy_df = pd.DataFrame([
-                {"Komponen": "BMR", "Kalori (kcal)": result["bmr"]},
-                {"Komponen": "Aktivitas", "Kalori (kcal)": max(0, result["tdee"] - result["bmr"])},
-                {"Komponen": sd_type.capitalize(), "Kalori (kcal)": abs_sd},
-            ])
-            st.bar_chart(energy_df.set_index("Komponen")["Kalori (kcal)"])
+        # 4. Macronutrients & Activity Recommendations
+        c_act, c_macro = st.columns([1, 1])
 
-        with c2:
+        with c_act:
+            st.subheader("Rekomendasi Jenis Aktivitas")
+            st.caption(activity_map[act_key][1])
+            recs = result.get("activity_recommendations", [])
+            if recs:
+                for rec in recs:
+                    st.markdown(f"- {rec}")
+            else:
+                st.info("Tidak ada rekomendasi aktivitas khusus.")
+
+        with c_macro:
             st.subheader("Saran makronutrien per hari")
             mac = result["macros"]
-            st.write(f"- Protein: {mac['protein_g']:,.0f} g ({mac['protein_per_kg']:.1f} g/kg)")
+            st.write(
+                f"- Protein: {mac['protein_g']:,.0f} g ({mac['protein_per_kg']:.1f} g/kg)"
+            )
             st.write(f"- Lemak: {mac['fat_g']:,.0f} g (25% dari total kalori)")
             st.write(f"- Karbohidrat: {mac['carb_g']:,.0f} g (sisa kalori)")
 
-            macro_df = pd.DataFrame([
-                {"Makronutrien": f"Protein ({mac['protein_g']:,.0f}g)", "Kalori": mac["protein_g"] * 4},
-                {"Makronutrien": f"Lemak ({mac['fat_g']:,.0f}g)", "Kalori": mac["fat_g"] * 9},
-                {"Makronutrien": f"Karbohidrat ({mac['carb_g']:,.0f}g)", "Kalori": mac["carb_g"] * 4},
-            ])
-            st.bar_chart(macro_df.set_index("Makronutrien")["Kalori"])
+            protein_kcal = mac["protein_g"] * 4
+            fat_kcal = mac["fat_g"] * 9
+            carb_kcal = mac["carb_g"] * 4
+            total_kcal = (protein_kcal + fat_kcal + carb_kcal) or 1
+
+            protein_pct = (protein_kcal / total_kcal) * 100
+            fat_pct = (fat_kcal / total_kcal) * 100
+            carb_pct = (carb_kcal / total_kcal) * 100
+
+            macro_df = pd.DataFrame(
+                [
+                    {
+                        "Makronutrien": f"Protein ({mac['protein_g']:,.0f}g - {protein_pct:.1f}%)",
+                        "Kalori": protein_kcal,
+                        "Persentase": protein_pct,
+                        "Label": f"{protein_pct:.1f}%",
+                    },
+                    {
+                        "Makronutrien": f"Lemak ({mac['fat_g']:,.0f}g - {fat_pct:.1f}%)",
+                        "Kalori": fat_kcal,
+                        "Persentase": fat_pct,
+                        "Label": f"{fat_pct:.1f}%",
+                    },
+                    {
+                        "Makronutrien": f"Karbohidrat ({mac['carb_g']:,.0f}g - {carb_pct:.1f}%)",
+                        "Kalori": carb_kcal,
+                        "Persentase": carb_pct,
+                        "Label": f"{carb_pct:.1f}%",
+                    },
+                ]
+            )
+
+            base = alt.Chart(macro_df).encode(
+                theta=alt.Theta(field="Kalori", type="quantitative", stack=True)
+            )
+
+            pie = base.mark_arc(outerRadius=120, innerRadius=50).encode(
+                color=alt.Color(
+                    field="Makronutrien",
+                    type="nominal",
+                    legend=alt.Legend(title="Makronutrien"),
+                ),
+                tooltip=[
+                    alt.Tooltip("Makronutrien", title="Makronutrien"),
+                    alt.Tooltip("Kalori", title="Kalori (kkal)", format=",.0f"),
+                    alt.Tooltip("Persentase", title="Persentase (%)", format=".1f"),
+                ],
+            )
+
+            text = base.mark_text(
+                radius=75, size=14, color="white", fontWeight="bold"
+            ).encode(
+                text="Label:N",
+                detail=alt.Detail("Makronutrien:N"),
+            )
+
+            st.altair_chart(pie + text)
+        st.divider()
+
+        # 5. Energy Composition (Full Width)
+        st.subheader("Komposisi kalori")
+        energy_df = pd.DataFrame(
+            [
+                {"Komponen": "BMR", "Kalori (kcal)": result["bmr"]},
+                {
+                    "Komponen": "Aktivitas",
+                    "Kalori (kcal)": max(0, result["tdee"] - result["bmr"]),
+                },
+                {"Komponen": sd_type.capitalize(), "Kalori (kcal)": abs_sd},
+            ]
+        )
+        st.bar_chart(energy_df.set_index("Komponen")["Kalori (kcal)"])
 
         st.divider()
 
-        # 5. Timeline Projections
+        # 6. Timeline Projections (Chart & Table side by side)
         st.subheader("Perkiraan perjalanan berat badan")
         milestones = result["milestones"]
-        chart_df = pd.DataFrame({
-            "Hari": [0] + [m["day"] for m in milestones],
-            "Berat": [result["weight"]] + [m["weight"] for m in milestones],
-        })
-        st.line_chart(chart_df.set_index("Hari")["Berat"])
 
-        timeline_df = pd.DataFrame([
-            {
-                "Hari ke-": m["day"],
-                "Perubahan": f"{m['change']:+.1f} {u}",
-                "Berat": f"{m['weight']:.1f} {u}",
-            }
-            for m in milestones
-        ])
-        st.table(timeline_df)
+        c_chart, c_table = st.columns([1, 1])
+        with c_chart:
+            chart_df = pd.DataFrame(
+                {
+                    "Hari": [0] + [m["day"] for m in milestones],
+                    "Berat": [result["weight"]] + [m["weight"] for m in milestones],
+                }
+            )
+            st.line_chart(chart_df.set_index("Hari")["Berat"])
+
+        with c_table:
+            timeline_df = pd.DataFrame(
+                [
+                    {
+                        "Hari ke-": m["day"],
+                        "Perubahan": f"{m['change']:+.1f} {u}",
+                        "Berat": f"{m['weight']:.1f} {u}",
+                    }
+                    for m in milestones
+                ]
+            )
+            st.dataframe(timeline_df, use_container_width=True, hide_index=True)
 
         st.caption(
             f"Proyeksi dihitung linear dari EWC 3 tahun (kcal ÷ {'22' if is_metric else '10'}). "
@@ -286,11 +400,15 @@ with tab_calc:
 
 
 with tab_credits:
-    st.subheader("👨‍💻 Developer Credits")
-    st.caption("Informasi pengembang dan referensi di balik aplikasi To Bulk or Not To Bulk (v0.1.0).")
+    st.subheader("Developer Credits")
+    st.caption(
+        "Informasi pengembang dan referensi di balik aplikasi To Bulk or Not To Bulk (v0.1.0)."
+    )
     st.divider()
 
-    images_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "images"))
+    images_dir = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "images")
+    )
     authors = [
         ("Riikq", "tariqahmad0510@gmail.com", "tariq.jpeg"),
         ("Raihan Fauzi Rakhman", "raihanf787@gmail.com", "raihan.png"),
