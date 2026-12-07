@@ -410,10 +410,10 @@ with tab_credits:
         os.path.join(os.path.dirname(__file__), "..", "images")
     )
     authors = [
-        ("Riikq", "tariqahmad0510@gmail.com", "tariq.jpeg"),
-        ("Raihan Fauzi Rakhman", "raihanf787@gmail.com", "raihan.png"),
+        ("Tariq Ahmad", "tariq.ahmad2005@upi.edu", "tariq.jpeg"),
+        ("Raihan Fauzi Rakhman", "raihan.fauzi@upi.edu", "raihan.png"),
         ("Iqbal Ramadhan", "iqbalrmdhn12@upi.edu", "iqbal.jpeg"),
-        ("Asriadi", "-.edu", "asriadi.jpg"),
+        ("Dr. Muh. Asriadi AM, S.Pd., M.Pd.", "-.edu", "asriadi.jpg"),
     ]
 
     st.markdown("**Pengembang**")
