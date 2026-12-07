@@ -1,6 +1,7 @@
 from typing import List, Tuple
 from to_bulk_or_not_to_bulk.models import (
     UserInput,
+    ACTIVITY_RECOMMENDATIONS,
     CalculationResult,
     UnitSystem,
     Sex,
@@ -164,6 +165,7 @@ def compute_metrics(inp: UserInput) -> CalculationResult:
         macros=macros,
         milestones=milestones,
         warnings=warnings,
+        activity_recommendations=ACTIVITY_RECOMMENDATIONS.get(inp.activity_level.value, []),
         target_bmi=inp.target_bmi,
         target_weight=target_weight,
     )
