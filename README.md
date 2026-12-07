@@ -67,9 +67,9 @@ Di bagian bawah halaman, Anda dapat memantau grafik garis dan tabel rincian perk
 - Perhitungan proyeksi menggunakan model linear dari EWC 3 tahun. Pada praktiknya, laju kenaikan atau penurunan berat badan dapat melambat seiring adaptasi metabolisme tubuh.
 - Lakukan penimbangan berat badan secara berkala (misalnya seminggu sekali di pagi hari sebelum makan) dan sesuaikan kembali input berat badan Anda di aplikasi setiap beberapa minggu untuk hasil yang lebih akurat.
 
-## For Developers
-
 ---
+
+## For Developers
 
 ## Prasyarat Sistem
 
@@ -124,4 +124,3 @@ Sebelum menjalankan aplikasi di perangkat pribadi Anda, pastikan sudah terpasang
    Akses alamat lokal yang muncul di terminal, biasanya **`http://localhost:8501`**.
 
 ---
-
